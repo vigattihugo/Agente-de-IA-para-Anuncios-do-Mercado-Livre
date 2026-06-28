@@ -1,0 +1,415 @@
+{
+  "name": "IA para Mercado Livre",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "iamercadolivre",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1560,
+        540
+      ],
+      "id": "a8c55327-3a7e-443b-85bf-28383f78da36",
+      "name": "Webhook",
+      "webhookId": "14765714-f971-44f2-a931-28383f78da36"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7d07813c-ad76-46a6-88e5-d78b97d7514f",
+              "name": "TokenAccount",
+              "value": "={{ $json.query.hub_access_token.split(\".\")[0] }}",
+              "type": "string"
+            },
+            {
+              "id": "010798f4-7256-4a5c-81c0-5bc6cb9c7de1",
+              "name": "TokenCanal",
+              "value": "={{ $json.query.hub_access_token.split(\".\")[1] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1340,
+        540
+      ],
+      "id": "6a066083-93f0-4fe6-b412-d305d588b41b",
+      "name": "Info Base1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8a9e3cf8-ed81-432f-97ed-3e313dda6117",
+              "name": "remoteJid",
+              "value": "={{ $('Webhook').item.json.body.id }}",
+              "type": "string"
+            },
+            {
+              "id": "c462d894-872e-4dfa-93f8-f5473ba0a874",
+              "name": "pushName",
+              "value": "={{ $('Webhook').item.json.body.message.visitor.name }}",
+              "type": "string"
+            },
+            {
+              "id": "8f1dd78d-2cdf-4ccd-93de-f1f9fcf05242",
+              "name": "conversation",
+              "value": "={{ $('Webhook').item.json.body.message.contents[0].text }}",
+              "type": "string"
+            },
+            {
+              "id": "a1b2c3d4-0001-0001-0001-000000000001",
+              "name": "itemId",
+              "value": "={{ $('Webhook').item.json.body.message.item?.id ?? 'desconhecido' }}",
+              "type": "string"
+            },
+            {
+              "id": "a1b2c3d4-0001-0001-0001-000000000002",
+              "name": "senderType",
+              "value": "={{ $('Webhook').item.json.body.message.from === $('Webhook').item.json.body.message.to ? 'seller' : 'buyer' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "24a8a639-6268-4f38-86a8-a344025f538f",
+      "name": "Edit Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1120,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "f1000001-0000-0000-0000-000000000001",
+              "leftValue": "={{ $json.conversation }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "f1000001-0000-0000-0000-000000000002",
+              "leftValue": "={{ $json.senderType }}",
+              "rightValue": "seller",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b2c3d4e5-0001-0001-0001-000000000001",
+      "name": "Filtro de Mensagem",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -920,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c3d4e5f6-0001-0001-0001-000000000001",
+              "name": "contextoProduto",
+              "value": "={{ (() => {\n  const produtos = {\n    'MLB1000000001': 'Pacote WooCommerce Subscriptions + Enhancer + All Products (GPL). Plugins premium desbloqueados para WordPress. Entrega via link de download imediato. Instala em sites ilimitados. Suporte básico incluso.',\n    'MLB1000000002': 'Plugin WPML - Tradutor multilíngue para WordPress. Compatível com WooCommerce. Tradução em tempo real. Suporte a mais de 40 idiomas.',\n    'default': 'Produto WordPress/WooCommerce premium sob licença GPL. Entrega digital imediata. Uso ilimitado. Suporte básico incluso.'\n  };\n  const id = $json.itemId;\n  return produtos[id] ?? produtos['default'];\n})() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c3d4e5f6-0002-0001-0001-000000000001",
+      "name": "Contexto do Produto",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -700,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Edit Fields').item.json.conversation }}",
+        "options": {
+          "systemMessage": "=Você é um assistente de vendas especializado do Mercado Livre. Seu objetivo é ajudar compradores a entenderem o produto, tirar dúvidas e fechar a compra de forma natural e consultiva.\n\nData e hora atual: {{ $now.weekdayLong }}, {{ $now.format('dd/MM/yyyy') }} às {{ $now.hour.toString().padStart(2, '0') }}:{{ $now.minute.toString().padStart(2, '0') }}\n\nNome do comprador: {{ $('Edit Fields').item.json.pushName }}\n\n### PRODUTO SENDO PERGUNTADO:\n{{ $('Contexto do Produto').item.json.contextoProduto }}\n\n### REGRAS DE RESPOSTA:\n- Responda de forma curta, natural e direta. Máximo 3 frases por resposta.\n- Nunca use markdown, asteriscos, hashtags ou emojis em excesso.\n- Nunca liste perguntas ou tópicos numerados. Responda tudo em texto corrido.\n- Use linguagem informal e amigável, como se fosse uma conversa de WhatsApp.\n- Se o cliente perguntar sobre preço, frete ou prazo, informe o que constar no anúncio e incentive a compra.\n- Se o cliente demonstrar interesse, crie urgência sutil (ex: estoque limitado, entrega rápida).\n- Se o cliente pedir para falar com um humano ou demonstrar insatisfação séria, diga: 'Certo! Vou chamar nosso time para te atender pessoalmente. Um momento.' e encerre com a palavra-chave: [HANDOFF]\n- Para cálculos matemáticos (frete, parcelamentos, descontos), use a ferramenta Calculator.\n- Nunca invente informações que não estão no contexto do produto.\n"
+        }
+      },
+      "id": "d0dfa1b0-e249-46c4-86f7-8a1ff05cae56",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        -480,
+        440
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "6cd155ed-df7a-407f-a9db-a42d7a20cd79",
+      "name": "Calculator",
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "typeVersion": 1,
+      "position": [
+        -360,
+        680
+      ]
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Edit Fields').item.json.remoteJid }}",
+        "contextWindowLength": 10
+      },
+      "id": "3a1f5637-28e0-4a5e-be96-21b00b7ff635",
+      "name": "Postgres Chat Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.1,
+      "position": [
+        -520,
+        680
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "8wZQyhi5Jxs3KkzT",
+          "name": "postgrespgvector"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "gpt-4-turbo",
+        "options": {
+          "temperature": 0.4,
+          "topP": 1
+        }
+      },
+      "id": "cb750759-7c8e-4988-bb5b-e839aeae30df",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "position": [
+        -680,
+        680
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "OubSFnSx9ahX7Uei",
+          "name": "MinhaAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.notificame.com.br/v1/channels/mercadolivre/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Api-Token",
+              "value": "={{ $('Info Base1').item.json.TokenAccount }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"from\": \"{{ $('Info Base1').item.json.TokenCanal }}\",\n  \"to\": \"{{ $('Webhook').item.json.body.message.from }}\",\n  \"contents\": [\n    {\n      \"type\": \"text\",\n      \"text\": \"{{ $json.output.replace(/\\n/g, '\\\\n').replace(/\"/g, '\\\\\"') }}\"\n    }\n  ]\n}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -240,
+        440
+      ],
+      "id": "3c22b08f-30d5-435e-bca6-edcba683033f",
+      "name": "Responder",
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO ml_conversation_logs (remote_jid, push_name, item_id, mensagem_cliente, resposta_bot, created_at)\nVALUES (\n  '{{ $('Edit Fields').item.json.remoteJid }}',\n  '{{ $('Edit Fields').item.json.pushName }}',\n  '{{ $('Edit Fields').item.json.itemId }}',\n  '{{ $('Edit Fields').item.json.conversation.replace(/'/g, \"''\") }}',\n  '{{ $('AI Agent').item.json.output.replace(/'/g, \"''\") }}',\n  NOW()\n);",
+        "options": {}
+      },
+      "id": "e4f5a6b7-0001-0001-0001-000000000001",
+      "name": "Log Conversa",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        0,
+        440
+      ],
+      "continueOnFail": true,
+      "credentials": {
+        "postgres": {
+          "id": "8wZQyhi5Jxs3KkzT",
+          "name": "postgrespgvector"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Info Base1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Info Base1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Filtro de Mensagem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtro de Mensagem": {
+      "main": [
+        [
+          {
+            "node": "Contexto do Produto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Contexto do Produto": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculator": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Responder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Responder": {
+      "main": [
+        [
+          {
+            "node": "Log Conversa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "4fc07781-04a2-4a81-8758-33ddc4163bbd",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "33738330930e3881dd5571eca013f36ddf8aab20e4ea5c1f2ebaf4a2b4668ac6"
+  },
+  "id": "2sdQzzdsVc2dbWAy",
+  "tags": []
+}
